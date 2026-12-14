@@ -130,4 +130,86 @@ class Database
     {
         $this->conn->close();
     }
+
+    private function apiPrepare($sql)
+    {
+        $stmt = $this->conn->prepare($sql);
+        if (!$stmt) {
+            // MYSQLI_REPORT_OFF: prepare() mengembalikan false, bukan exception
+            throw new RuntimeException($this->conn->error);
+        }
+        return $stmt;
+    }
+
+    private function apiCastBarang(array $row): array
+    {
+        $row['id']    = (int) $row['id'];
+        $row['harga'] = (float) $row['harga'];
+        $row['stok']  = (int) $row['stok'];
+        return $row;
+    }
+
+    public function apiGetAllBarang(): array
+    {
+        $result = $this->conn->query(
+            "SELECT id, kode, nama, kategori, harga, stok FROM barang ORDER BY id DESC"
+        );
+        if (!$result) {
+            throw new RuntimeException($this->conn->error);
+        }
+        $data = [];
+        while ($row = $result->fetch_assoc()) {
+            $data[] = $this->apiCastBarang($row);
+        }
+        return $data;
+    }
+
+    public function apiGetBarangById(int $id): ?array
+    {
+        $stmt = $this->apiPrepare(
+            "SELECT id, kode, nama, kategori, harga, stok FROM barang WHERE id = ?"
+        );
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $row ? $this->apiCastBarang($row) : null;
+    }
+
+    public function apiCreateBarang(string $kode, string $nama, string $kategori, float $harga, int $stok)
+    {
+        $this->lastErrno = 0;
+        $stmt = $this->apiPrepare(
+            "INSERT INTO barang (kode, nama, kategori, harga, stok) VALUES (?, ?, ?, ?, ?)"
+        );
+        $stmt->bind_param('sssdi', $kode, $nama, $kategori, $harga, $stok);
+        $ok = $stmt->execute();
+        $this->lastErrno = $stmt->errno;
+        $id = $stmt->insert_id;
+        $stmt->close();
+        return $ok ? $id : false;
+    }
+
+    public function apiUpdateBarang(int $id, string $kode, string $nama, string $kategori, float $harga, int $stok): bool
+    {
+        $this->lastErrno = 0;
+        $stmt = $this->apiPrepare(
+            "UPDATE barang SET kode = ?, nama = ?, kategori = ?, harga = ?, stok = ? WHERE id = ?"
+        );
+        $stmt->bind_param('sssdii', $kode, $nama, $kategori, $harga, $stok, $id);
+        $ok = $stmt->execute();
+        $this->lastErrno = $stmt->errno;
+        $stmt->close();
+        return $ok;
+    }
+
+    public function apiDeleteBarang(int $id): int
+    {
+        $stmt = $this->apiPrepare("DELETE FROM barang WHERE id = ?");
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $affected = $stmt->affected_rows;
+        $stmt->close();
+        return $affected;
+    }
 }
