@@ -45,6 +45,7 @@ $routes = [
     "barang/tambah"    => __DIR__ . "/module/barang/tambah.php",
     "barang/ubah"      => __DIR__ . "/module/barang/ubah.php",
     "barang/hapus"     => __DIR__ . "/module/barang/hapus.php",
+    "barang/cari"     => __DIR__ . "/module/barang/cari.php",
     "barang/api-demo"  => __DIR__ . "/module/barang/api-demo.php",
     "auth/register"    => __DIR__ . "/module/auth/register.php",
     "auth/login"       => __DIR__ . "/module/auth/login.php",
